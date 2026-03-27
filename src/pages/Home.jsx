@@ -4,6 +4,63 @@ import ProductCard from '../components/ProductCard'
 import { getProducts, getCategories } from '../utils/products'
 import { fmt } from '../utils/pricing'
 
+function ProductSection({ eyebrow, title, subtitle, accentColor, icon, products, shopLink, shopLabel, emptyMessage, alt }) {
+  return (
+    <section style={{
+      padding: '64px 0',
+      background: alt ? 'var(--bg-base)' : 'var(--bg-card)',
+      borderTop: '1px solid var(--border-subtle)',
+    }}>
+      <div className="container">
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 32, gap: 16, flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: 10, display: 'flex', alignItems: 'center',
+                justifyContent: 'center', fontSize: 18,
+                background: typeof accentColor === 'string' && accentColor.startsWith('#')
+                  ? accentColor + '22' : 'var(--rka-green-faint)',
+                border: `1px solid ${typeof accentColor === 'string' && accentColor.startsWith('#') ? accentColor + '44' : 'var(--rka-green-glow)'}`,
+              }}>{icon}</div>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: accentColor, textTransform: 'uppercase' }}>{eyebrow}</span>
+            </div>
+            <h2 style={{ fontSize: 'clamp(22px, 3vw, 32px)', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: 6 }}>{title}</h2>
+            <p style={{ fontSize: 14, color: 'var(--text-muted)' }}>{subtitle}</p>
+          </div>
+          <Link to={shopLink} className="btn btn-ghost" style={{ flexShrink: 0 }}>{shopLabel}</Link>
+        </div>
+
+        {/* Divider with label */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 28 }}>
+          <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
+          <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
+            {products.length > 0 ? `${products.length} products shown` : 'No products yet'}
+          </span>
+          <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
+        </div>
+
+        {/* Grid */}
+        {products.length > 0 ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
+            {products.map(p => <ProductCard key={p.sku} product={p} />)}
+          </div>
+        ) : (
+          <div style={{
+            textAlign: 'center', padding: '60px 20px',
+            background: 'var(--bg-raised)', borderRadius: 'var(--radius-lg)',
+            border: '1px dashed var(--border-mid)',
+          }}>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>{icon}</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8 }}>{title}</div>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{emptyMessage}</p>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export default function Home() {
   const [products, setProducts]   = useState([])
   const [categories, setCategories] = useState([])
@@ -15,8 +72,10 @@ export default function Home() {
     setCategories(getCategories())
   }, [])
 
-  const featured = products.filter(p => p.in_stock).slice(0, 8)
-  const wireRope = products.filter(p => p.category === 'Wire Rope').slice(0, 4)
+  // Above the Hook = Pacific Hoists products (overhead lifting equipment)
+  // Below the Hook = Austlift products (rigging, slings, hardware attached to the load)
+  const aboveHook = products.filter(p => p.supplier === 'pacific_hoists').slice(0, 8)
+  const belowHook = products.filter(p => p.supplier !== 'pacific_hoists' && p.in_stock).slice(0, 8)
 
   return (
     <main>
@@ -95,44 +154,32 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Featured Products ─────────────────────────────────────────────────── */}
-      <section style={{ padding: '60px 0' }}>
-        <div className="container">
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 32 }}>
-            <div>
-              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--rka-green)', marginBottom: 6 }}>FEATURED PRODUCTS</div>
-              <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em' }}>Top Sellers</h2>
-            </div>
-            <Link to="/shop" className="btn btn-ghost">View all →</Link>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
-            {featured.length > 0
-              ? featured.map(p => <ProductCard key={p.sku} product={p} />)
-              : Array.from({length: 8}).map((_, i) => (
-                  <div key={i} className="skeleton" style={{ height: 340, borderRadius: 14 }} />
-                ))
-            }
-          </div>
-        </div>
-      </section>
+      {/* ── Above the Hook ───────────────────────────────────────────────────── */}
+      <ProductSection
+        eyebrow="PACIFIC HOISTS"
+        title="Above the Hook"
+        subtitle="Hoists, cranes & overhead lifting — powered by Pacific Hoists"
+        accentColor="#1a3a5c"
+        icon="🏗️"
+        products={aboveHook}
+        shopLink="/shop?supplier=pacific_hoists"
+        shopLabel="All Above the Hook →"
+        emptyMessage="Pacific Hoists products will appear here once scraped."
+      />
 
-      {/* ── Wire Rope Spotlight ───────────────────────────────────────────────── */}
-      {wireRope.length > 0 && (
-        <section style={{ padding: '60px 0', background: 'var(--bg-card)', borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)' }}>
-          <div className="container">
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 32 }}>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--rka-green)', marginBottom: 6 }}>CATEGORY SPOTLIGHT</div>
-                <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em' }}>Wire Rope</h2>
-              </div>
-              <Link to="/shop?cat=Wire Rope" className="btn btn-ghost">Shop Wire Rope →</Link>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
-              {wireRope.map(p => <ProductCard key={p.sku} product={p} />)}
-            </div>
-          </div>
-        </section>
-      )}
+      {/* ── Below the Hook ───────────────────────────────────────────────────── */}
+      <ProductSection
+        eyebrow="AUSTLIFT"
+        title="Below the Hook"
+        subtitle="Rigging, slings, chain & hardware — sourced from Austlift"
+        accentColor="var(--rka-green)"
+        icon="⛓️"
+        products={belowHook}
+        shopLink="/shop?supplier=austlift"
+        shopLabel="All Below the Hook →"
+        emptyMessage="Run the Austlift scraper to load products."
+        alt
+      />
 
       {/* ── CTA Banner ───────────────────────────────────────────────────────── */}
       <section style={{ padding: '80px 0' }}>

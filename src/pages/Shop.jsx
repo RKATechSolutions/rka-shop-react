@@ -18,9 +18,10 @@ export default function Shop() {
   const [categories, setCategories]   = useState([])
   const [page, setPage]               = useState(1)
 
-  const q      = searchParams.get('q')   || ''
-  const cat    = searchParams.get('cat') || ''
-  const sort   = searchParams.get('sort')|| 'name'
+  const q        = searchParams.get('q')        || ''
+  const cat      = searchParams.get('cat')      || ''
+  const supplier = searchParams.get('supplier') || ''
+  const sort     = searchParams.get('sort')     || 'name'
   const inStockOnly = searchParams.get('instock') === '1'
 
   useEffect(() => {
@@ -38,8 +39,9 @@ export default function Shop() {
 
   const filtered = useMemo(() => {
     let list = allProducts
-    if (q)    list = list.filter(p => p.name.toLowerCase().includes(q.toLowerCase()) || p.sku.includes(q) || (p.category||'').toLowerCase().includes(q.toLowerCase()))
-    if (cat)  list = list.filter(p => p.category === cat)
+    if (q)        list = list.filter(p => p.name.toLowerCase().includes(q.toLowerCase()) || p.sku.includes(q) || (p.category||'').toLowerCase().includes(q.toLowerCase()))
+    if (cat)      list = list.filter(p => p.category === cat)
+    if (supplier) list = list.filter(p => (p.supplier || 'austlift') === supplier)
     if (inStockOnly) list = list.filter(p => p.in_stock)
     list = [...list].sort((a, b) => {
       if (sort === 'price_asc')  return a.retail_price - b.retail_price
@@ -48,7 +50,7 @@ export default function Shop() {
       return a.name.localeCompare(b.name)
     })
     return list
-  }, [allProducts, q, cat, sort, inStockOnly])
+  }, [allProducts, q, cat, supplier, sort, inStockOnly])
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const visible    = filtered.slice(0, page * PAGE_SIZE)
@@ -127,6 +129,8 @@ export default function Shop() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
           <div style={{ fontSize: 14, color: 'var(--text-muted)' }}>
             <strong style={{ color: 'var(--text-primary)' }}>{filtered.length.toLocaleString()}</strong> products
+            {supplier === 'pacific_hoists' && <> — <strong style={{ color: 'var(--rka-green)' }}>Above the Hook</strong></>}
+            {supplier === 'austlift' && <> — <strong style={{ color: 'var(--rka-green)' }}>Below the Hook</strong></>}
             {cat && <> in <strong style={{ color: 'var(--rka-green)' }}>{cat}</strong></>}
             {q && <> matching "<strong style={{ color: 'var(--rka-green)' }}>{q}</strong>"</>}
           </div>
@@ -143,8 +147,13 @@ export default function Shop() {
         </div>
 
         {/* Active filters */}
-        {(q || cat) && (
+        {(q || cat || supplier) && (
           <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+            {supplier && (
+              <span className="badge badge-green" style={{ cursor: 'pointer' }} onClick={() => setParam('supplier', '')}>
+                {supplier === 'pacific_hoists' ? '🏗️ Above the Hook' : '⛓️ Below the Hook'} ✕
+              </span>
+            )}
             {q && (
               <span className="badge badge-green" style={{ cursor: 'pointer' }} onClick={() => setParam('q', '')}>
                 🔍 "{q}" ✕
